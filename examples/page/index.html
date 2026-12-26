@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- A character on a web page. From the root of the repo: python3 -m http.server 8000, then
+     http://localhost:8000/examples/page/ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deniz, illustrator</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 860px; margin: 0 auto; padding: 48px 32px 280px; font: 17px/1.55 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 40px; }
+  nav { display: flex; gap: 130px; margin: 96px 0 72px 40px; }
+  button { padding: 10px 18px; border: 1px solid; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: CanvasText; color: Canvas; }
+  section { min-height: 120px; }
+  section[hidden] { display: none; }
+</style>
+<script type="importmap">{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+</head>
+<body>
+<h1>Deniz</h1>
+<p>Picture books, posters and small animations.</p>
+<nav>
+  <button id="work" aria-pressed="false">Work</button>
+  <button id="about" aria-pressed="false">About</button>
+  <button id="contact" aria-pressed="false">Contact</button>
+</nav>
+<section data-of="work" hidden><h2>Work</h2><p>Twelve books, forty posters and one very long comic strip.</p></section>
+<section data-of="about" hidden><h2>About</h2><p>I draw in the mornings and teach in the afternoons.</p></section>
+<section data-of="contact" hidden><h2>Contact</h2><p>Write to me about books, walls and anything that moves.</p></section>
+<p><button id="start">Show me around</button> <button id="start-tr" lang="tr">Bana sayfayı gezdir</button></p>
+
+<script type="module">
+import { Companion } from "../../photo2character/player/companion.js";
+
+const tabs = document.querySelectorAll("nav button");
+for (const tab of tabs) {
+  tab.onclick = () => {
+    for (const t of tabs) t.ariaPressed = String(t === tab);
+    for (const s of document.querySelectorAll("section")) s.hidden = s.dataset.of !== tab.id;
+  };
+}
+
+const guide = await Companion.create("character.glb", { size: 230 });
+const tour = (lang, words) => guide.guide([
+  { play: "Wave" }, { say: words[0], lang },
+  { click: "#work" }, { say: words[1], lang },
+  { click: "#about" }, { say: words[2], lang },
+  { click: "#contact" }, { say: words[3], lang }, { play: "Flip" },
+]).then(() => guide.roam());
+document.getElementById("start").onclick = () => tour("en",
+  ["Hi! Come, I will show you around.", "These are the books and posters.", "This is who draws them.", "And here you can say hello!"]);
+document.getElementById("start-tr").onclick = () => tour("tr",
+  ["Merhaba! Gel, sana sayfayı gezdireyim.", "Kitaplar ve afişler burada.", "Bunları çizen kişi bu.", "Buradan da merhaba diyebilirsin!"]);
+</script>
+</body>
+</html>
