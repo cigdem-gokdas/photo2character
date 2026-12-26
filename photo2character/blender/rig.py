@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 from . import motions
 from .body import joints, reach
 from .geo import Part, step
+from .head import grow
 
 
 def segment_distance(p, a, b):
@@ -21,11 +22,11 @@ def segment_distance(p, a, b):
 
 class Skeleton:
     def __init__(self, name: str, head, chains: dict[str, list]):
-        self.joints, self.chains = joints(), chains
+        self.joints, self.chains = joints(), {k: [grow(p) for p in points] for k, points in chains.items()}
         for side, eye in ((1, "LeftEye"), (-1, "RightEye")):
-            c = head.balls[side]                       # in the middle of a large ball: small turns, large glances
+            c = grow(head.balls[side])                       # in the middle of a large ball: small turns, large glances
             self.joints[eye] = ("Head", tuple(c), tuple(c + [0, -0.05, 0]))
-        for chain, points in chains.items():
+        for chain, points in self.chains.items():
             self.joints[f"{chain}1"] = ("Head", points[0], points[1])
             self.joints[f"{chain}2"] = (f"{chain}1", points[1], points[2])
         arm = bpy.data.armatures.new(name)

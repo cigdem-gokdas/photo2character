@@ -10,13 +10,14 @@ from __future__ import annotations
 import numpy as np
 from mathutils.geometry import delaunay_2d_cdt
 
-from .geo import Part, bell, cone, ellipsoid, linear, mix, outward, ring, solid, step, union, unit
+from .geo import Part, bell, cone, ellipsoid, linear, mix, outward, ring, solid, step, union, unit, vivid, warm
 
 C = np.array([0.0, 0.0, 0.778])                 # the middle of the head
 EYE = np.array([0.415, -0.19])                 # q of the left eye; the right one is mirrored
 NOSE_B, MOUTH_B, MOUTH_W = -0.49, -0.755, 0.185
 EYE_R = 0.16                                   # the eyeball is much larger than its opening: a flat cartoon eye
-IRIS_R = 0.0315
+IRIS_R = 0.0345
+BIG, CHIN = 1.23, np.array([0.0, 0.0, 0.622])  # the finished head grows by this much, from the chin up
 ROUND = 2.3                                    # 2 is an ellipse, more is squarer
 
 # how far each movement goes; mouth shapes are mixtures of the same few movements
@@ -48,6 +49,10 @@ def direction(q):
     return np.stack([q[..., 0] * s, -np.cos(theta), q[..., 1] * s], -1)
 
 
+def grow(p):
+    return CHIN + (np.asarray(p) - CHIN) * BIG
+
+
 def to_q(d):
     """Directions from the middle of the head -> q."""
     d = unit(d)
@@ -63,9 +68,9 @@ class Head:
         self.jaw = f["jaw"]
         self.nose = 0.014 + 0.018 * f["nose"]
         self.lips = 0.5 + f["lips"]
-        size = 0.88 + 0.24 * f["eyes"]
+        size = 0.94 + 0.22 * f["eyes"]
         self.eye_w, self.eye_up, self.eye_low = 0.212 * size, 0.212 * size, 0.212 * size
-        self.balls = {}
+        self.balls = {}                                          # before the head grows
         for side in (1, -1):
             q = EYE * [side, 1]
             d = direction(q[None])[0]
@@ -82,6 +87,9 @@ class Head:
             ellipsoid(m, (0.060 * w, -0.060, -0.070), (0.088, 0.086, 0.078)),
             ellipsoid(p, (0, -0.02, -0.075), ((0.128 + 0.016 * j) * w, 0.12, 0.09)),
             ellipsoid(p, (0, -0.088, -0.112), (0.040 + 0.040 * j, 0.048, 0.052 + 0.006 * j)), k=0.05)
+
+    def grown_distance(self, p):
+        return self.distance(CHIN + (p - CHIN) / BIG) * BIG
 
     def reach(self, d):
         """How far the head goes in these directions."""
@@ -123,7 +131,7 @@ class Head:
     def slit(self, a):
         """The line where the lips meet: a small smile."""
         u = np.clip(np.abs(a) / MOUTH_W, 0, 1.5)
-        return MOUTH_B + 0.075 * u ** 2
+        return MOUTH_B + 0.090 * u ** 2
 
     def move_mouth(self, q, m):
         a, b = q[:, 0], q[:, 1]
@@ -270,10 +278,10 @@ class Head:
 
     def skin_colour(self, q):
         a, b = q[:, 0], q[:, 1]
-        base = linear(self.spec["skin"])
-        red = mix(base * [1.0, 0.60, 0.52], linear("#e8505a") * base.max(), 0.35)
+        base = warm(self.spec["skin"])
+        red = mix(base * [1.0, 0.50, 0.46], linear("#ff4a5e") * base.max(), 0.45)
         c = np.broadcast_to(base, (len(q), 3)).copy()
-        c = mix(c, red, 0.46 * np.exp(-((np.abs(a) - 0.52) / 0.19) ** 2 - ((b + 0.56) / 0.15) ** 2))
+        c = mix(c, red, 0.62 * np.exp(-((np.abs(a) - 0.54) / 0.20) ** 2 - ((b + 0.55) / 0.16) ** 2))
         c = mix(c, red, 0.42 * np.exp(-(a / 0.1) ** 2 - ((b - NOSE_B) / 0.08) ** 2))
         c = mix(c, red, 0.20 * bell(np.linalg.norm(q - [0, -1.12], axis=1), 0.16))
         for side in (1, -1):
@@ -282,7 +290,7 @@ class Head:
         u, v = np.abs(a) / MOUTH_W, b - self.slit(a)
         tall = np.where(v > 0, 0.036, 0.050) * (0.6 + 0.4 * self.lips) * np.maximum(1.05 - u ** 2, 0) ** 0.6
         lip = step(1.25, 0.8, np.abs(v) / np.maximum(tall, 1e-4))
-        c = mix(c, mix(base, linear(self.spec["lips"]), 0.75), lip)
+        c = mix(c, mix(base, vivid(linear(self.spec["lips"]), 1.25), 0.8), lip)
         if self.spec["beard"] == "stubble":
             c = mix(c, linear(self.spec["hair"]["color"]), 0.38 * self.beard_mask(q, "full") * (1 - lip))
         return c
@@ -392,7 +400,7 @@ class Head:
         thick = self.spec["face"]["brows"]
         t = np.linspace(0, 1, 16)
         path = np.stack([side * (0.185 + 0.43 * t), 0.205 + 0.085 * np.sin(np.pi * (0.12 + 0.75 * t)) - 0.05 * t], 1)
-        wide = (0.016 + 0.024 * thick) * (1 - 0.8 * t ** 2.2) * step(-0.12, 0.12, t)
+        wide = (0.021 + 0.026 * thick) * (1 - 0.8 * t ** 2.2) * step(-0.12, 0.12, t)
         colour = linear(self.spec["hair"]["color"])
         colour = colour * (0.7 if colour.mean() > 0.02 else 0.9)
         return self.ribbon(path, wide + 0.002, 0.0035 + 0.003 * thick, 0.0012, colour, "hair", n=10)
@@ -456,7 +464,7 @@ class Head:
 
     def ears(self) -> list[Part]:
         out = []
-        base = linear(self.spec["skin"])
+        base = warm(self.spec["skin"])
         for side in (1, -1):
             d = unit(np.array([side, 0.10, -0.20]))
             at = C + d * (self.reach(d[None])[0] + 0.004)
@@ -494,13 +502,13 @@ def iris_picture(colour: str, n=256) -> np.ndarray:
     r, t = np.hypot(x, y), np.arctan2(y, x)
     c = np.array([int(colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255
     c = np.maximum(c, 0.13)
-    light = np.clip(c * 1.55 + 0.10, 0, 1)
+    light = np.clip(c * 1.75 + 0.06, 0, 1)
     rays = 0.5 + 0.5 * np.sin(t * 46 + 2 * np.sin(t * 7))
     glow = np.clip(0.55 - 0.75 * y, 0, 1) * step(0.98, 0.5, r)                            # brighter below
     img = mix(np.broadcast_to(c * 0.72, (n, n, 3)), light, np.clip(glow * (0.75 + 0.25 * rays), 0, 1))
     img = mix(img, c * 0.18, step(0.74, 0.97, r))
     img = mix(img, np.array([0.025, 0.018, 0.02]), step(0.50, 0.44, r))
-    img = mix(img, np.ones(3), step(0.20, 0.165, np.hypot(x + 0.32, y - 0.40)))
-    img = mix(img, np.ones(3), 0.85 * step(0.10, 0.075, np.hypot(x - 0.34, y + 0.34)))
+    img = mix(img, np.ones(3), step(0.25, 0.215, np.hypot(x + 0.32, y - 0.38)))
+    img = mix(img, np.ones(3), 0.85 * step(0.12, 0.095, np.hypot(x - 0.34, y + 0.34)))
     alpha = np.ones((n, n, 1))
     return np.concatenate([img, alpha], -1).astype(np.float32)

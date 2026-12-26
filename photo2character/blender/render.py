@@ -8,8 +8,8 @@ import bpy
 from mathutils import Vector
 
 VIEWS = {  # camera, target, height of the picture in metres
-    "front": ((0.0, -4, 0.75), (0, 0, 0.515), 1.16), "side": ((-2.6, -3.0, 0.8), (0, 0, 0.515), 1.16),
-    "back": ((1.2, 4, 0.9), (0, 0, 0.515), 1.16), "face": ((-0.7, -4, 0.85), (0, 0, 0.785), 0.50),
+    "front": ((0.0, -4, 0.75), (0, 0, 0.560), 1.25), "side": ((-2.6, -3.0, 0.8), (0, 0, 0.560), 1.25),
+    "back": ((1.2, 4, 0.9), (0, 0, 0.560), 1.25), "face": ((-0.7, -4, 0.85), (0, 0, 0.825), 0.60),
 }
 
 
@@ -34,9 +34,9 @@ def studio() -> None:
     scene = bpy.context.scene
     world = scene.world = bpy.data.worlds.new("studio")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.86, 0.90, 1.0, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
-    for name, at, size, power in (("key", (-1.6, -2.4, 2.4), 1.2, 62), ("fill", (2.2, -2.0, 1.2), 1.8, 22),
+    world.node_tree.nodes["Background"].inputs[0].default_value = (1.0, 0.97, 0.94, 1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.42
+    for name, at, size, power in (("key", (-1.6, -2.4, 2.4), 1.2, 74), ("fill", (2.2, -2.0, 1.2), 1.8, 24),
                                   ("rim", (0.9, 2.0, 2.0), 1.0, 60)):
         light = bpy.data.lights.new(name, "AREA")
         light.size, light.energy = size, power

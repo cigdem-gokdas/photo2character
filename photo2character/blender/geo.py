@@ -14,6 +14,17 @@ def linear(hex_colour: str) -> np.ndarray:
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
+def vivid(c, amount: float) -> np.ndarray:
+    """Purer (above 1) at the same lightness."""
+    grey = np.dot(c, [0.2126, 0.7152, 0.0722])
+    return np.clip(grey + (np.asarray(c) - grey) * amount, 0, 1)
+
+
+def warm(hex_colour: str) -> np.ndarray:
+    """Skin with the glow that cartoons have."""
+    return np.clip(vivid(linear(hex_colour), 1.12) * [1.07, 1.0, 0.99], 0, 1)
+
+
 def mix(a, b, t):
     t = np.asarray(t)[..., None] if np.ndim(t) else t
     return np.asarray(a) * (1 - t) + np.asarray(b) * t

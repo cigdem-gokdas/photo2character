@@ -177,10 +177,11 @@ def tone(pixels: np.ndarray, low=40, high=80) -> np.ndarray:
 
 
 def lively(rgb, saturation=1.15, light=1.0, least=0.0) -> np.ndarray:
-    """A little purer than the photo, as cartoons are."""
+    """Clearly purer and brighter than the photo, as cartoons are."""
     h, s, v = colorsys.rgb_to_hsv(*np.clip(rgb, 0, 1))
-    grey = s < 0.10                                              # grey stays grey
-    return np.array(colorsys.hsv_to_rgb(h, s if grey else min(s * saturation, 0.95), max(min(v * light, 1), least)))
+    pure = min(s ** 0.7 * saturation, 0.92)
+    s += (pure - s) * np.clip((s - 0.08) / 0.10, 0, 1)           # grey stays grey
+    return np.array(colorsys.hsv_to_rgb(h, s, max(min(v ** 0.88 * light, 1), least)))
 
 
 def skin_tone(rgb) -> np.ndarray:
@@ -246,7 +247,7 @@ def read_face(v: View, out: dict, skin: np.ndarray) -> None:
 
     lips = v.box(m[61, 0], m[291, 0], m[0, 1], m[17, 1]) & (v.parts == FACE)
     lip = np.median(v.colours(lips), 0) if lips.sum() > 30 else skin * [0.8, 0.5, 0.5]
-    out["lips"] = hex_of(lively(lip, 1.3, 1.0))
+    out["lips"] = hex_of(lively(lip, 1.0, 1.0))
 
     iris = []
     for c, lids in ((RIGHT_IRIS, (159, 145)), (LEFT_IRIS, (386, 374))):
@@ -327,7 +328,7 @@ def read_hair(v: View, out: dict, hat: bool) -> None:
     hair, h = v.parts == HAIR, out["hair"]
     top, chin = v.marks[10, 1], v.marks[152, 1]
     if hair.sum() > 300:
-        h["color"] = hex_of(lively(tone(v.colours(hair), 35, 75), 1.12, 1.05))
+        h["color"] = hex_of(lively(tone(v.colours(hair), 35, 75), 0.98, 1.05))
     rows = np.nonzero(hair.any(1))[0]
     crown = top - ((rows[0] + 0.5) / UNIT + TOP) if len(rows) else 0
     over = v.share(v.box(-0.7, 0.7, top - 0.30, top + 0.05), HAIR)

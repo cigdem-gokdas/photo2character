@@ -18,13 +18,13 @@ from photo2character.blender import motions, render, rig  # noqa: E402
 from photo2character.blender.body import Body, print_picture  # noqa: E402
 from photo2character.blender.geo import Part, mix, step, union  # noqa: E402
 from photo2character.blender.hair import Hair, glasses, headwear  # noqa: E402
-from photo2character.blender.head import Head, iris_picture  # noqa: E402
+from photo2character.blender.head import Head, grow, iris_picture  # noqa: E402
 from photo2character.blender.slim import slim  # noqa: E402
 
 LOOK = {  # material: roughness, specular level
-    "skin": (0.52, 0.45), "hair": (0.50, 0.35), "cloth": (0.88, 0.25), "leather": (0.48, 0.5), "gloss": (0.22, 0.5),
+    "skin": (0.55, 0.35), "hair": (0.55, 0.22), "cloth": (0.88, 0.25), "leather": (0.48, 0.5), "gloss": (0.22, 0.5),
     "print": (0.88, 0.25),
-    "eyewhite": (0.10, 0.5), "iris": (0.06, 0.5), "mouth": (0.45, 0.4), "teeth": (0.22, 0.5), "lens": (0.05, 0.5),
+    "eyewhite": (0.10, 0.5), "iris": (0.30, 0.3), "mouth": (0.45, 0.4), "teeth": (0.22, 0.5), "lens": (0.05, 0.5),
     "shade": (0.08, 0.6),
 }
 
@@ -155,10 +155,14 @@ def make(spec: dict, folder: Path) -> None:
     head = Head(spec)
     hair, body = Hair(spec, head), Body(spec, head)
     face = head.build()
-    still = body.build() + hair.build() + headwear(spec, head, hair) + glasses(spec, head)
+    top = hair.build() + headwear(spec, head, hair) + glasses(spec, head)
     if not hair.covers_ears:
-        still += head.ears()
-    shadows(face + still, [*body.solids, head.distance, head.neck])
+        top += head.ears()
+    for part in face + top:
+        part.verts = grow(part.verts)
+        part.shapes = {name: grow(moved) for name, moved in part.shapes.items()}
+    still = body.build() + top
+    shadows(face + still, [*body.solids, head.grown_distance, head.neck])
     skeleton = rig.Skeleton(spec["name"], head, hair.chains)
     mats = materials(spec)
     to_object("Face", face, mats, skeleton)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .geo import Part, bell, box, cone, cut, ellipsoid, linear, mix, ring, smooth_path, solid, step, union, unit
+from .geo import Part, bell, box, cone, cut, ellipsoid, linear, mix, ring, smooth_path, solid, step, union, unit, warm
 from .hair import rod
 from .head import Head
 
@@ -110,7 +110,7 @@ class Body:
     def __init__(self, spec: dict, head: Head):
         self.spec, self.head = spec, head
         self.fat = 0.92 + 0.22 * spec["build"]
-        self.skin = linear(spec["skin"])
+        self.skin = warm(spec["skin"])
         self.solids = []                       # everything that casts soft shadow
         top = spec["top"]
         self.dress = top["kind"] == "dress"
