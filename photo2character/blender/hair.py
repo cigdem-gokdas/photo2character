@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .geo import Part, bell, box, cone, cut, ellipsoid, linear, outward, ring, smooth_path, solid, step, tube
-from .geo import union, unit
-from .head import EYE, Head, C, direction, to_q
+from .geo import Part, bell, box, cone, cut, ellipsoid, linear, outward, ring, smooth_path, solid, step, tube, union, unit
+from .head import EYE, C, Head, direction, to_q
 
 LINE = unit(np.array([0, 0.60, 0.80]))         # hair grows where d . LINE > 0: high forehead, over the ears, nape
 HAT = unit(np.array([0, 0.37, 0.93]))
@@ -260,7 +259,7 @@ class Hair:
                 parts += self.tail(line, name)
                 knot = line[2]
                 axis = unit(line[4] - line[0])
-                parts.append(solid(lambda p: ring(p, knot, axis, 0.017, 0.0075, 1.4), knot - 0.04, knot + 0.04, 0.004,
+                parts.append(solid(lambda p, knot=knot, axis=axis: ring(p, knot, axis, 0.017, 0.0075, 1.4), knot - 0.04, knot + 0.04, 0.004,
                                    band, "cloth", ["Head"]))
             self.chains[name] = [line[1], line[len(line) // 2], line[-1]]
         return parts

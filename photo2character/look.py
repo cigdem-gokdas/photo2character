@@ -17,7 +17,7 @@ from . import models, spec
 
 BACK, HAIR, BODY, FACE, CLOTHES, OTHER = range(6)              # labels of MediaPipe's selfie_multiclass
 UNIT = 72                                                      # pixels between the eyes in the upright copy
-LEFT, TOP, WIDE, TALL = -4.0, -3.0, 8.0, 28.0                  # what the copy shows, in units
+LEFT, TOP, WIDE, TALL = -7.0, -3.0, 14.0, 31.0                 # what the copy shows, in units
 RIGHT_IRIS, LEFT_IRIS = 468, 473
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150,
         136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
@@ -141,7 +141,7 @@ def view(photo: Path) -> View:
     copy = look_through(LEFT, TOP, WIDE, TALL, UNIT, img, (127, 127, 127), Image.BICUBIC)
     white = Image.new("L", img.size, 255)
     seen = np.asarray(look_through(LEFT, TOP, WIDE, TALL, UNIT, white, 0, Image.NEAREST)) > 128
-    low = min(TALL, 3 + max(((np.array([[0, 0], [img.width, 0], [0, img.height], img.size]) - middle) @ ey)) / apart)
+    low = min(TALL, 3 + max((np.array([[0, 0], [img.width, 0], [0, img.height], img.size]) - middle) @ ey) / apart)
     small = look_through(-low / 2, TOP, low, low, 512 / low, img, (127, 127, 127), Image.BICUBIC)       # the whole person
     whole = Image.fromarray(label(small).astype(np.uint8))
     y, x = np.mgrid[:copy.height, :copy.width]
@@ -150,8 +150,8 @@ def view(photo: Path) -> View:
     inside = (x >= 0) & (x < whole.width) & (y < whole.height)
     parts = np.zeros(seen.shape, np.uint8)
     parts[inside] = np.asarray(whole)[y[inside], x[inside]]
-    head = int(WIDE * UNIT)
-    parts[:head] = label(copy.crop((0, 0, head, head)))                                                  # the head in detail
+    x0, x1 = int((-4 - LEFT) * UNIT), int((4 - LEFT) * UNIT)
+    parts[:x1 - x0, x0:x1] = label(copy.crop((x0, 0, x1, x1 - x0)))                                               # the head in detail
     parts[~seen] = BACK
     return View(np.asarray(copy) / 255.0, parts, to_units(marks), seen, float(apart), find_body(img, to_units))
 
@@ -207,6 +207,8 @@ def without_cast(v: View) -> np.ndarray:
         where = v.parts == FACE
     found = tone(v.colours(where), 45, 85)
     skin = skin_tone(found)
+    if np.ptp(v.colours(where), 1).mean() < 0.03:                # a black and white photo has no cast
+        return skin
     gain = np.clip((skin + 0.02) / (found + 0.02), 0.4, 2.2)
     gain /= gain.mean()
     if np.ptp(gain) > 0.25:
@@ -281,19 +283,24 @@ def read_face(v: View, out: dict, skin: np.ndarray) -> None:
 def read_beard(v: View, out: dict) -> None:
     m, skin = v.marks, lab(tone(v.colours((v.parts == FACE) & v.box(-0.9, 0.9, 0.15, 0.8)))[None])[0]
     mouth, chin = m[17, 1], m[152, 1]
+    hair = v.parts == HAIR
+    hair = lab(tone(v.colours(hair))[None])[0] if hair.sum() > 300 else np.array([0, 0, 0])
+    white = hair[0] > 60 and np.hypot(*hair[1:]) < 12
 
     def hairy(where):
-        """Share of pixels clearly darker and less rosy than the cheeks."""
+        """Share of pixels clearly darker and less rosy than the cheeks, or as pale as white hair."""
         where = where & np.isin(v.parts, (FACE, HAIR, BODY))
         if where.sum() < 30:
             return 0.0
         c = lab(v.colours(where))
-        return float(np.mean((skin[0] - c[:, 0] > 17) & (c[:, 1] < skin[1] + 5)))
+        dark = (skin[0] - c[:, 0] > 17) & (c[:, 1] < skin[1] + 5)
+        return float(np.mean(dark | (white & (np.hypot(c[:, 1], c[:, 2]) < 0.6 * np.hypot(*skin[1:])))))
 
     chin_part = hairy(v.box(-0.32, 0.32, mouth + 0.08, chin - 0.10))
     lip_part = hairy(v.box(-0.35, 0.35, m[2, 1] + 0.06, m[0, 1] - 0.03))
     sides = min(hairy(v.box(-0.95, -0.55, m[61, 1] - 0.05, chin - 0.30)), hairy(v.box(0.55, 0.95, m[61, 1] - 0.05, chin - 0.30)))
-    if chin_part > 0.55 and sides > 0.45:
+    hangs = v.share(v.box(-0.3, 0.3, chin + 0.2, chin + 0.6), FACE) > 0.7           # also when it is white
+    if hangs or (chin_part > 0.55 and sides > 0.45):
         out["beard"] = "full"
     elif chin_part > 0.55 and lip_part > 0.4:
         out["beard"] = "goatee"
@@ -428,6 +435,7 @@ def read_clothes(v: View, out: dict) -> list[str]:
     chin = v.marks[152, 1]
     hip = np.mean([body[k][1] for k in ("hip_l", "hip_r")]) if {"hip_l", "hip_r"} <= body.keys() else chin + 4.3
     trunk = (v.parts == CLOTHES) & v.box(-1.5, 1.5, chin + 0.3, hip - 0.2)
+    main = np.zeros(3)
     if trunk.sum() < 600:
         notes.append("the clothes are not visible, so they are made up")
     else:
@@ -443,15 +451,18 @@ def read_clothes(v: View, out: dict) -> list[str]:
             if np.linalg.norm(lab(a[None]) - lab(b[None])) > 24:                      # something open over something else
                 top["kind"], top["accent"], top["color"] = "jacket", hex_of(a), hex_of(lively(b, 1.12, 1.05))
 
+    face = lab(tone(v.colours((v.parts == FACE) & v.box(-0.9, 0.9, 0.15, 0.8)))[None])[0]
+
     def bare(a, b, t) -> bool | None:
-        """Is there skin at this point between two joints?"""
+        """Is there skin at this point between two joints? The labels alone take dark leggings for legs."""
         seen = []
         for s in "lr":
             if f"{a}_{s}" in body and f"{b}_{s}" in body:
                 p = np.array(body[f"{a}_{s}"]) * (1 - t) + np.array(body[f"{b}_{s}"]) * t
                 spot = v.box(p[0] - 0.14, p[0] + 0.14, p[1] - 0.14, p[1] + 0.14)
                 if (n := v.share(spot, BODY, FACE)) >= 0 and v.share(spot, BACK) < 0.6:
-                    seen.append(n > 0.45)
+                    off = np.abs(lab(np.median(v.colours(spot), 0)[None])[0] - face)
+                    seen.append(n > 0.45 and off[0] < 32 and np.hypot(*off[1:]) < 22)
         return sum(seen) * 2 >= len(seen) if seen else None
 
     arms = bare("elbow", "wrist", 0.4)
@@ -467,27 +478,27 @@ def read_clothes(v: View, out: dict) -> list[str]:
     if thigh is None:
         return [*notes, "the legs are not in the photo, so trousers and shoes are made up"]
     calf = bare("knee", "ankle", 0.4)
-    knees = [body[k] for k in ("knee_l", "knee_r") if k in body]
-    hips = [body[k] for k in ("hip_l", "hip_r") if k in body]
-    legs = np.zeros_like(v.seen)
-    for h, k in zip(hips, knees, strict=False):
-        for t in (0.3, 0.45, 0.6):
-            p = np.array(h) * (1 - t) + np.array(k) * t
-            legs |= v.box(p[0] - 0.22, p[0] + 0.22, p[1] - 0.18, p[1] + 0.18)
-    cloth = legs & (v.parts == CLOTHES)
-    colour = tone(v.colours(cloth), 35, 80) if cloth.sum() > 60 else np.array([0.35, 0.45, 0.6])
-    out["bottom"]["color"] = hex_of(lively(colour, 1.1, 1.05))
-    hue, sat, _ = colorsys.rgb_to_hsv(*colour)
-    if thigh or calf:
-        gap = 0.0
-        if len(knees) == 2 and len(hips) == 2:                                       # cloth between the legs: a skirt
-            y = (hips[0][1] + hips[1][1]) / 2 * 0.45 + (knees[0][1] + knees[1][1]) / 2 * 0.55
-            x = (knees[0][0] + knees[1][0]) / 2
-            gap = v.share(v.box(x - 0.10, x + 0.10, y - 0.2, y + 0.2), CLOTHES)
-        out["bottom"]["kind"] = "skirt" if gap > 0.7 else "shorts"
+    hips, knees = (np.array([body[f"{k}_{s}"] for s in "lr" if f"{k}_{s}" in body]) for k in ("hip", "knee"))
+    worn = np.isin(v.parts, (CLOTHES, OTHER))
+    seated = knees[:, 1].mean() < hips[:, 1].mean() + 3
+    if seated:                                                                       # joints hide behind each other
+        cloth = worn & v.box(-4, 4, hip + 0.8, hip + 5)
+    else:
+        y0, y1 = (hips[:, 1].mean() * (1 - t) + knees[:, 1].mean() * t for t in (0.3, 0.6))
+        cloth = worn & v.box(knees[:, 0].min() - 0.2, knees[:, 0].max() + 0.2, y0, y1)
+    if cloth.sum() > 60:
+        colour = tone(v.colours(cloth), 35, 80)
+        out["bottom"]["color"] = hex_of(lively(colour, 1.1, 1.05))
+    hue, sat, _ = colorsys.rgb_to_hsv(*(colour if cloth.sum() > 60 else (0, 0, 0)))
+    if not seated and (thigh or calf):
+        y, x = hips[:, 1].mean() * 0.45 + knees[:, 1].mean() * 0.55, knees[:, 0].mean()
+        between = v.share(v.box(x - 0.10, x + 0.10, y - 0.2, y + 0.2), CLOTHES, OTHER)
+        out["bottom"]["kind"] = "skirt" if between > 0.7 else "shorts"
+        if between > 0.7 and np.linalg.norm(np.subtract(*(lab(np.array(c)[None]) for c in (colour, main)))) < 12:
+            top["kind"] = "dress"
     else:
         out["bottom"]["kind"] = "jeans" if 0.5 < hue < 0.72 and sat > 0.18 else "trousers"
-    feet = [v.colours(v.box(p[0] - 0.2, p[0] + 0.2, p[1] - 0.12, p[1] + 0.16) & (v.parts != BACK))
+    feet = [v.colours(v.box(p[0] - 0.2, p[0] + 0.2, p[1] - 0.3, p[1] + 0.2) & np.isin(v.parts, (CLOTHES, OTHER)))
             for k in ("toe_l", "toe_r") if (p := body.get(k))]
     feet = [f for f in feet if len(f) > 30]
     if feet:

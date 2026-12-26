@@ -129,7 +129,8 @@ class Body:
         along = (h - SHOULDER) @ ARM
         full = UPPER + FORE
         d = union(cone(h, SHOULDER, ELBOW, 0.044, 0.037), cone(h, ELBOW, WRIST, 0.037, 0.033 + flare), k=0.01) - grow
-        fold = 0.0016 * np.sin(along * 210 + 3 * np.sin(h[:, 1] * 60)) * (bell(along - UPPER, 0.035) + 0.5 * bell(along - full * end + 0.035, 0.02))
+        creased = bell(along - UPPER, 0.035) + 0.5 * bell(along - full * end + 0.035, 0.02)
+        fold = 0.0016 * np.sin(along * 210 + 3 * np.sin(h[:, 1] * 60)) * creased
         d = d + fold
         stop = along - (full * end - 0.004)
         inner = np.maximum(d + 0.0085, -(stop + 0.012))
@@ -234,7 +235,8 @@ class Body:
 
             lo, hi, bones = (-0.25, -0.19, 0.20), (0.25, 0.19, 0.63), self.TRUNK + ["LeftUpLeg", "RightUpLeg"]
             parts.append(cover(self.add(dress, lo, hi, cell, main, "cloth", bones)))
-            parts.append(solid(lambda p: np.maximum(np.abs(flared(p, 0.001)) - 0.0035, np.abs(p[:, 2] - 0.2265) - 0.008), (-0.19, -0.19, 0.21),
+            parts.append(solid(lambda p: np.maximum(np.abs(flared(p, 0.001)) - 0.0035, np.abs(p[:, 2] - 0.2265) - 0.008),
+                               (-0.19, -0.19, 0.21),
                                (0.19, 0.19, 0.245), 0.0042, accent, "cloth", bones))
             parts.append(solid(lambda p: np.maximum(dress(p) - 0.0035, np.abs(p[:, 2] - 0.437) - 0.009), (-0.12, -0.12, 0.42),
                                (0.12, 0.12, 0.455), 0.0040, accent, "cloth", self.TRUNK))
@@ -387,7 +389,7 @@ class Body:
 
             thick = {"sneakers": 0.017, "boots": 0.016, "flats": 0.008}[kind]
 
-            def sole(p, local=local):
+            def sole(p, local=local, thick=thick):
                 q = local(p)
                 return (np.maximum(plan(q, 0.0), np.abs(q[:, 2] - thick / 2) - thick / 2 + 0.003) - 0.003) * BIG
 
@@ -433,7 +435,8 @@ class Body:
             def hand(p, m=m):
                 q = p * m - WRIST
                 q = np.stack([q @ ARM, q @ FRONT, q @ PALM], 1)
-                palm = union(box(q, (0.020, 0.0, 0.0), (0.0215, 0.0262, 0.0098), 0.0095), cone(q, (-0.030, 0, 0), (0.004, 0, 0), 0.0165, 0.0165), k=0.012)
+                palm = union(box(q, (0.020, 0.0, 0.0), (0.0215, 0.0262, 0.0098), 0.0095),
+                             cone(q, (-0.030, 0, 0), (0.004, 0, 0), 0.0165, 0.0165), k=0.012)
                 f = union(*[cone(q, a, b, r, r * 0.9) for a, b, r in FINGERS.values()])
                 thumb = union(cone(q, THUMB[0], THUMB[1], 0.0088, 0.0074), cone(q, THUMB[1], THUMB[3], 0.0074, 0.0064), k=0.002)
                 return union(union(palm, f, k=0.0045), thumb, k=0.005)
@@ -450,7 +453,8 @@ class Body:
                     h = p * m
                     return union(cone(h, SHOULDER, ELBOW, 0.030, 0.024), cone(h, ELBOW, WRIST, 0.024, 0.0165), k=0.01)
                 lo, hi = np.sort(np.stack([SHOULDER * m, WRIST * m]), 0)
-                parts.append(solid(arm, lo - 0.045, hi + 0.045, 0.0065, self.skin, "skin", [f"{name}Arm", f"{name}ForeArm", f"{name}Shoulder"]))
+                parts.append(solid(arm, lo - 0.045, hi + 0.045, 0.0065, self.skin, "skin",
+                                   [f"{name}Arm", f"{name}ForeArm", f"{name}Shoulder"]))
         return parts
 
     def build(self) -> list[Part]:
