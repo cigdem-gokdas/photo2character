@@ -118,14 +118,15 @@ class Hair:
         tone = 0.8 if buzz else 0.62
         return Part(v, outward(v, f, C), self.colour * tone, "hair", ["Head"], uv=np.vstack([uv, [0, 0]]))
 
-    def wave(self, path, start, strength=0.012, turns=2.6):
-        """Let the free part of a path swing from side to side."""
+    def wave(self, path, start, strength=0.022, turns=3.2):
+        """Let the free part of a path swing in a loose spiral, never inwards."""
         if self.hair["texture"] != "wavy":
             return path
         s = np.clip((start - path[:, 2]) / 0.12, 0, 1)
         t = np.cross(unit(path - C), [0, 0, 1.0])
-        phase = self.rng.uniform(0, 0.8)
-        return path + t * (strength * s * np.sin((start - path[:, 2]) / 0.12 * turns + phase))[:, None]
+        angle = (start - path[:, 2]) / 0.12 * turns + self.rng.uniform(0, 0.8)
+        out = unit((path - C) * [1, 1, 0])
+        return path + (strength * s)[:, None] * (t * np.sin(angle)[:, None] + out * (0.5 + 0.5 * np.cos(angle))[:, None])
 
     def hang(self, root, phi, end, lift, flare=0.05, curl=0.18, n=20):
         """From root over the head to the side phi, then down to the height `end`."""
@@ -273,7 +274,7 @@ class Hair:
             t = i / 8 * 2 * np.pi
             k = 0 if i == 8 else 1
             off = (np.cos(t) * a + np.sin(t) * b) * (spread * k)[:, None]
-            path = self.wave(line + off, line[2][2], 0.010)
+            path = self.wave(line + off, line[2][2], 0.016)
             out = unit(off) if k else a
             cut_at = int(len(line) * self.rng.uniform(0.88, 1.0))
             parts.append(self.lock(path[:cut_at], 0.030, 0.015, out=out[:cut_at], bones=["Head", name + "1", name + "2"],
