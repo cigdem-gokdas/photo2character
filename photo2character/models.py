@@ -30,23 +30,31 @@ def checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def here(name: str) -> Path | None:
+    path, sha = MODELS[name]
+    for place in (folder(), folder("photo2avatar")):             # photo2avatar uses the same files
+        file = place / Path(path).name
+        if file.exists() and checksum(file) == sha:
+            return file
+    return None
+
+
 def fetch(name: str) -> Path:
+    if found := here(name):
+        return found
     path, sha = MODELS[name]
     file = Path(path).name
-    for place in (folder(), folder("photo2avatar")):             # photo2avatar uses the same files
-        if (place / file).exists() and checksum(place / file) == sha:
-            return place / file
-    here = folder() / file
-    here.parent.mkdir(parents=True, exist_ok=True)
+    place = folder() / file
+    place.parent.mkdir(parents=True, exist_ok=True)
     print(f"photo2character: downloading {file}", file=sys.stderr)
-    part = here.with_name(f"{file}.{os.getpid()}.part")
+    part = place.with_name(f"{file}.{os.getpid()}.part")
     try:
         ask = urllib.request.Request(f"{BASE}/{path}", headers={"User-Agent": "photo2character"})
         with urllib.request.urlopen(ask, timeout=60) as r:
             part.write_bytes(r.read())
         if checksum(part) != sha:
             raise OSError(f"{file}: the download is damaged, try again")
-        part.replace(here)
+        part.replace(place)
     finally:
         part.unlink(missing_ok=True)
-    return here
+    return place

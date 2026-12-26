@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>photo2character</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1>photo2character</h1>
+  <button type="button" id="language" aria-label="Türkçe / English"></button>
+</header>
+<main>
+  <section id="look">
+    <label id="drop"><input type="file" id="photo" accept="image/*"><img id="shown" alt="" hidden><span data-t="drop"></span></label>
+    <ul id="notes"></ul>
+    <form id="recipe"></form>
+    <button type="button" id="build" class="main" data-t="build"></button>
+  </section>
+  <section id="stage" aria-live="polite"><p id="status"></p></section>
+  <section id="act" inert>
+    <h2 data-t="motions"></h2><div id="motions" class="row"></div>
+    <h2 data-t="moods"></h2><div id="moods" class="row"></div>
+    <h2 data-t="speech"></h2>
+    <form id="speech"><textarea id="text" rows="3"></textarea>
+      <div class="row"><select id="lang" data-l="voice"><option value="tr">Türkçe</option><option value="en">English</option></select>
+      <button data-t="say"></button></div></form>
+    <h2 data-t="page"></h2>
+    <div class="row"><button type="button" id="tour" data-t="tour"></button></div>
+    <h2 data-t="files"></h2>
+    <div class="row"><a id="glb" download="character.glb">GLB</a><a id="blend" download="character.blend">Blender</a><a id="json" download="recipe.json" data-t="recipe"></a></div>
+    <p id="path"></p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

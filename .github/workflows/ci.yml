@@ -16,6 +16,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.10"
+      - name: MediaPipe needs these
+        run: sudo apt-get update -q && sudo apt-get install -yq libegl1 libgles2
       - name: Install
         run: uv sync
       - name: Lint

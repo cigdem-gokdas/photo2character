@@ -212,6 +212,7 @@ export class Character {
 
   // --- every frame ----------------------------------------------------------------------------------------------------
   update(dt) {
+    dt = Math.max(0, dt);                                     // the first frame can be older than the clock
     this.time += dt;
     for (const [bone, q, p] of this.rest) { bone.quaternion.copy(q); bone.position.copy(p); }
     this.clips.Idle.apply(this.time % this.clips.Idle.duration, 1);

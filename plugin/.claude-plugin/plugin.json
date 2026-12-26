@@ -1,0 +1,10 @@
+{
+  "name": "photo2character",
+  "version": "0.1.0",
+  "description": "Turn a photo of a person into a small animated 3D cartoon character that walks, clicks and talks on a web page",
+  "author": { "name": "Çiğdem Gökdaş", "url": "https://github.com/cigdem-gokdas" },
+  "homepage": "https://github.com/cigdem-gokdas/photo2character",
+  "repository": "https://github.com/cigdem-gokdas/photo2character",
+  "license": "Apache-2.0",
+  "keywords": ["3d-character", "cartoon", "blender", "gltf", "lip-sync", "threejs"]
+}

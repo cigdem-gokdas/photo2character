@@ -1,3 +1,6 @@
 photo2character
 Copyright 2026 Çiğdem Gökdaş
 https://github.com/cigdem-gokdas/photo2character
+
+photo2character/player/lips.js comes from photo2avatar (https://github.com/cigdem-gokdas/photo2avatar) by the same author.
+The people in examples/ are computer-made, not real; the photos were rendered for photo2avatar.
