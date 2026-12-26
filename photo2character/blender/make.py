@@ -146,9 +146,6 @@ def to_object(name: str, parts: list[Part], mats: dict, skeleton: rig.Skeleton) 
             key = ob.shape_key_add(name=s)
             moved = np.vstack([p.shapes.get(s, p.verts) for p in parts])
             key.data.foreach_set("co", moved.astype(np.float32).ravel())
-    else:                                      # the true normals of the shapes; a face that moves makes its own
-        me.normals_split_custom_set_from_vertices(np.vstack(
-            [p.normals if p.normals is not None else normals(p) for p in parts]).tolist())
     skeleton.skin(ob, parts, starts)
     return ob
 

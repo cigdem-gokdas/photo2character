@@ -23,11 +23,11 @@ ROUND = 2.3                                    # 2 is an ellipse, more is square
 MOUTH = {
     "viseme_sil": {}, "viseme_PP": dict(press=1), "viseme_FF": dict(open=0.12, tuck=1, upper=0.5),
     "viseme_TH": dict(open=0.32, tongue=1), "viseme_DD": dict(open=0.28, tongue=0.6, wide=0.15),
-    "viseme_kk": dict(open=0.36, wide=0.1), "viseme_CH": dict(open=0.28, pucker=0.5, out=0.8, upper=0.4),
+    "viseme_kk": dict(open=0.36, wide=0.1), "viseme_CH": dict(open=0.28, pucker=0.5, out=0.8, upper=0.7),
     "viseme_SS": dict(open=0.16, wide=0.45, upper=0.4), "viseme_nn": dict(open=0.24, tongue=0.7, wide=0.1),
     "viseme_RR": dict(open=0.3, pucker=0.35, out=0.5), "viseme_aa": dict(open=1.0, upper=0.3),
     "viseme_E": dict(open=0.58, wide=0.45, upper=0.3), "viseme_I": dict(open=0.32, wide=0.65, upper=0.3),
-    "viseme_O": dict(open=0.8, pucker=0.6, out=0.9), "viseme_U": dict(open=0.42, pucker=0.85, out=1.0),
+    "viseme_O": dict(open=0.70, pucker=0.65, out=0.9, upper=1.7), "viseme_U": dict(open=0.34, pucker=0.95, out=1.0, upper=1.4),
     "jawOpen": dict(open=1.0), "mouthPucker": dict(pucker=1.0, out=1.0),
     "mouthSmileLeft": dict(smile_l=1.0), "mouthSmileRight": dict(smile_r=1.0),
     "mouthFrownLeft": dict(smile_l=-0.8), "mouthFrownRight": dict(smile_r=-0.8),
@@ -131,10 +131,11 @@ class Head:
         lens = np.maximum(1 - u ** 2, 0) ** 0.55
         near = np.exp(-(u / 1.6) ** 2 - (v / 0.25) ** 2)
         g = m.get
-        up = (0.05 * g("open", 0) + 0.045 * g("upper", 0)) * lens * bell(v, 0.11)
+        up = (0.05 * g("open", 0) + 0.05 * g("upper", 0)) * lens * bell(v, 0.11)
         down = -(0.27 * g("open", 0) - 0.05 * g("tuck", 0)) * lens * bell(v, 0.42)
         db = np.where(v >= 0, up, down)
         da = a * near * (0.24 * g("wide", 0) - 0.5 * g("pucker", 0))
+        db -= 0.085 * g("pucker", 0) * u ** 2 * np.exp(-(u / 1.3) ** 4) * bell(v, 0.12)          # round, not smiling
         out = 0.011 * g("out", 0) * np.exp(-(u / 0.8) ** 2 - (v / 0.13) ** 2)
         out -= 0.004 * g("press", 0) * np.exp(-(u / 1.1) ** 2 - (v / 0.05) ** 2)
         out -= 0.005 * g("tuck", 0) * np.exp(-(u / 0.9) ** 2 - ((v + 0.03) / 0.06) ** 2)
@@ -173,13 +174,14 @@ class Head:
         u, v = a / MOUTH_W, b - self.slit(a)
         lens = step(1.2, 0.6, np.abs(u))
         out = out + self.lips * lens * (0.0032 * bell(v - 0.026, 0.026) + 0.0044 * bell(v + 0.034, 0.030))
-        out -= 0.0035 * bell(np.abs(u) - 1.06, 0.12) * bell(v, 0.05)                 # dimples at the corners
+        out -= 0.0018 * bell(np.abs(u) - 1.10, 0.16) * bell(v, 0.07)                 # dimples at the corners
         q2 = q + shift
         d = direction(q2)
         r = self.plain(q2) + out
         for side, f in balls:
-            lid = self.on_ball(d, side, 0.0026 + 0.0016 * bell(f - 1.14, 0.1))
+            lid = self.on_ball(d, side, 0.0036 + 0.0014 * bell(f - 1.14, 0.1))
             r = mix2(lid, r, step(1.08, 1.95, f))
+            r = np.where(self.eye(q2, side)[0] < 1.6, np.maximum(r, lid), r)          # a closing lid slides over the ball
             if inner is not None:                                                    # the wall behind the rim
                 r = np.where((f < 1.2) & inner, self.on_ball(d, side, -0.002), r)
         return C + d * (r + lift)[:, None]
@@ -338,7 +340,7 @@ class Head:
         return parts
 
     def eyeball(self, side) -> list[Part]:
-        rings, n = np.linspace(0, 1.22, 7)[1:], 36
+        rings, n = np.linspace(0, 1.12, 7)[1:], 36
         q = np.vstack([[EYE * [side, 1]], *[self.rim(side, n, f) for f in rings]])
         d = direction(q)
         v = C + d * self.on_ball(d, side, 0.0)[:, None]
@@ -405,7 +407,7 @@ class Head:
             mid = lips.mean(0)
             rows = []
             for k, s in enumerate(depth):
-                wider = 1 + 0.35 * np.sin(np.pi * min(s * 1.4, 1)) * (k > 0)
+                wider = 1 + 0.25 * np.sin(np.pi * min(s * 1.4, 1)) * (k > 1) - 0.04 * (k == 1)
                 rows.append((mid + (lips - mid) * wider) * (1 - s) + (goal + (lips - mid) * 0.6) * s)
             return np.vstack([*rows, rows[-1].mean(0)])
 
@@ -475,7 +477,7 @@ class Head:
                 inside = bell(np.linalg.norm(v - at, axis=1), 0.02)
                 return mix(base, base * [0.95, 0.55, 0.48], 0.35 + 0.35 * inside + deep)
 
-            out.append(solid(ear, at - 0.05, at + 0.05, 0.003, colour, "skin", ["Head"]))
+            out.append(solid(ear, at - 0.05, at + 0.05, 0.0042, colour, "skin", ["Head"]))
         return out
 
     def neck(self, p):

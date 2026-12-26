@@ -256,7 +256,7 @@ def between(a, b):
     return np.eye(3) if s < 1e-7 else turn(axis, np.degrees(np.arctan2(s, a @ b)))
 
 
-OK_THUMB, OK_INDEX = (38.0, 30.0, 12.0, 28.0, 20.0), (62.0, 52.0, 30.0)
+OK_THUMB, OK_INDEX = (28.3, 20.7, 2.8, 13.0, 12.5), (52.7, 44.5, 29.5)       # fitted: the two tips touch
 LIMIT = (72.0, 88.0, 62.0)
 
 

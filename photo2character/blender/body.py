@@ -363,7 +363,7 @@ class Body:
             return mix(np.broadcast_to(self.skin, p.shape), self.skin * [0.95, 0.6, 0.52],
                        0.35 * bell(p[:, 2] - 0.188, 0.022) * step(0, 0.8, -n[:, 1]))
         bones = self.LEGS + ["LeftFoot", "RightFoot"]
-        return self.add(fn, (-0.11, -0.06, 0.02), (0.11, 0.06, 0.38), 0.005, colour, "skin", bones)
+        return self.add(fn, (-0.11, -0.06, 0.02), (0.11, 0.06, 0.38), 0.0068, colour, "skin", bones)
 
     def shoes(self) -> list[Part]:
         kind, colour, parts = self.spec["shoes"]["kind"], linear(self.spec["shoes"]["color"]), []
@@ -426,7 +426,7 @@ class Body:
     def skin_parts(self) -> list[Part]:
         """Neck, arms and hands."""
         red = self.skin * [0.95, 0.60, 0.52]
-        parts = [solid(self.head.neck, (-0.07, -0.07, 0.53), (0.07, 0.08, 0.72), 0.006, self.skin, "skin", ["Neck", "Head", "Spine2"])]
+        parts = [solid(self.head.neck, (-0.07, -0.07, 0.53), (0.07, 0.08, 0.72), 0.009, self.skin, "skin", ["Neck", "Head", "Spine2"])]
         for side, name in ((1, "Left"), (-1, "Right")):
             m = np.array([side, 1, 1])
 
@@ -444,13 +444,13 @@ class Body:
 
             at = (WRIST + ARM * 0.028) * m
             bones = [b for b in joints() if b.startswith(f"{name}Hand")] + [f"{name}ForeArm"]
-            parts.append(solid(hand, at - [0.075, 0.062, 0.075], at + [0.075, 0.05, 0.075], 0.0026, colour, "skin", bones))
+            parts.append(solid(hand, at - [0.075, 0.062, 0.075], at + [0.075, 0.05, 0.075], 0.0028, colour, "skin", bones))
             if self.short:
                 def arm(p, m=m):
                     h = p * m
                     return union(cone(h, SHOULDER, ELBOW, 0.030, 0.024), cone(h, ELBOW, WRIST, 0.024, 0.0165), k=0.01)
                 lo, hi = np.sort(np.stack([SHOULDER * m, WRIST * m]), 0)
-                parts.append(solid(arm, lo - 0.045, hi + 0.045, 0.005, self.skin, "skin", [f"{name}Arm", f"{name}ForeArm", f"{name}Shoulder"]))
+                parts.append(solid(arm, lo - 0.045, hi + 0.045, 0.0065, self.skin, "skin", [f"{name}Arm", f"{name}ForeArm", f"{name}Shoulder"]))
         return parts
 
     def build(self) -> list[Part]:
