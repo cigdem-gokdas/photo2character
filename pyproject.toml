@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "photo2character"
+version = "0.1.0"
+description = "One photo in, a small animated 3D cartoon character out: it walks, waves, flips, clicks and talks on your web page."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Çiğdem Gökdaş" }]
+requires-python = ">=3.10"
+dependencies = [
+    "mediapipe>=0.10.14",
+    "numpy>=1.26",
+    "onnxruntime>=1.20",
+    "pillow>=10.4",
+]
+keywords = ["3d-character", "cartoon", "blender", "gltf", "lip-sync", "threejs", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.urls]
+Homepage = "https://github.com/cigdem-gokdas/photo2character"
+Issues = "https://github.com/cigdem-gokdas/photo2character/issues"
+
+[project.scripts]
+photo2character = "photo2character.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+python-preference = "only-managed"
+
+[tool.hatch.build.targets.wheel]
+packages = ["photo2character"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
