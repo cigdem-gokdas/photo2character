@@ -4,9 +4,9 @@ LABEL org.opencontainers.image.source="https://github.com/cigdem-gokdas/photo2ch
       org.opencontainers.image.description="One photo to a small animated 3D cartoon character for a web page" \
       org.opencontainers.image.licenses="Apache-2.0"
 ARG BLENDER=4.5.18
-# the libraries are for Blender without a window and for MediaPipe (libegl1, libgles2)
+# the libraries are for Blender without a window and for MediaPipe (libegl1, libgles2, libglib2.0-0)
 RUN apt-get update -q && apt-get install -qy --no-install-recommends ca-certificates curl xz-utils \
-      libegl1 libgles2 libgl1 libice6 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 \
+      libegl1 libgles2 libglib2.0-0 libgl1 libice6 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1 \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /opt/blender && curl -fsSL "https://download.blender.org/release/Blender${BLENDER%.*}/blender-$BLENDER-linux-x64.tar.xz" \
        | tar -xJ -C /opt/blender --strip-components=1 \
