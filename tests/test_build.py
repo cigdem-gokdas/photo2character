@@ -37,3 +37,6 @@ def test_a_character_has_a_moving_face_bones_and_motions(tmp_path):
     assert motions["Walk"]["loop"] and motions["Walk"]["speed"] > 0 and 0 < motions["Tap"]["touch"] < 1
     shapes = {s for m in gltf["meshes"] for s in m.get("extras", {}).get("targetNames", [])}
     assert {"viseme_PP", "viseme_aa", "viseme_U", "eyeBlinkLeft", "mouthSmileRight"} <= shapes
+    assert not any(w for m in gltf["meshes"] for w in m.get("weights", []))          # the face starts at rest
+    turns = [gltf["accessors"][x["output"]]["count"] for a in gltf["animations"] if a["name"] == "Walk" for x in a["samplers"]]
+    assert max(turns) > 5                                                            # and the motions really move

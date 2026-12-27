@@ -20,6 +20,15 @@ def segment_distance(p, a, b):
     return np.linalg.norm(p - a - t[:, None] * ab, axis=1)
 
 
+def curves_of(action, ob):
+    """Where an action keeps its curves: Blender 5 has them per slot, 4.2 on the action itself."""
+    if hasattr(action, "fcurves"):
+        return action.fcurves
+    slot = action.slots.new("OBJECT", ob.name)
+    ob.animation_data.action_slot = slot
+    return action.layers.new("Layer").strips.new(type="KEYFRAME").channelbag(slot, ensure=True).fcurves
+
+
 class Skeleton:
     def __init__(self, name: str, head, chains: dict[str, list]):
         self.joints, self.chains = joints(), {k: [grow(p) for p in points] for k, points in chains.items()}
@@ -76,6 +85,7 @@ class Skeleton:
         for name in motions.NAMES:
             frames = poser.play(name)
             action = data.action = bpy.data.actions.new(name)
+            bag = curves_of(action, ob)
             turns = {n: [] for n in rest}
             for local, _ in frames:
                 for n, r in rest.items():
@@ -87,7 +97,7 @@ class Skeleton:
             moves = np.array([rest["Hips"].T @ move for _, move in frames])
             curves += [('pose.bones["Hips"].location', i, moves[:, i]) for i in range(3)]
             for path, i, values in curves:
-                curve = action.fcurves.new(path, index=i)
+                curve = bag.new(path, index=i)
                 curve.keyframe_points.add(len(values))
                 curve.keyframe_points.foreach_set("co", np.stack([np.arange(len(values)), values], 1).astype(np.float32).ravel())
                 curve.keyframe_points.foreach_set("interpolation", np.ones(len(values), np.int32))

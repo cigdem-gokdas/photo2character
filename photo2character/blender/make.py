@@ -144,6 +144,7 @@ def to_object(name: str, parts: list[Part], mats: dict, skeleton: rig.Skeleton) 
         ob.shape_key_add(name="Basis")
         for s in shapes:
             key = ob.shape_key_add(name=s)
+            key.value = 0                      # Blender 5.3 adds them switched on
             moved = np.vstack([p.shapes.get(s, p.verts) for p in parts])
             key.data.foreach_set("co", moved.astype(np.float32).ravel())
     skeleton.skin(ob, parts, starts)
