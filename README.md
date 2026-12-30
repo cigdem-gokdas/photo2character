@@ -138,6 +138,8 @@ This brings the skill and the MCP server. For another MCP client, start `uv run 
 - Lip sync covers Turkish and English. The voice depends on the visitor's browser; without one, only the lips move.
 - The local page and the example load three.js from the internet.
 
+**Want to help?** [CONTRIBUTING.md](CONTRIBUTING.md) lists what nobody has tried yet, and what is missing.
+
 ## License
 
 [Apache 2.0](LICENSE). If you redistribute it, keep the [NOTICE](NOTICE) file. The MediaPipe models are downloaded, not included, and are Apache 2.0 too. Ask people before you turn their photo into a character.
